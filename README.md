@@ -6,7 +6,7 @@ Predicting building heights from a single RGB satellite image, and showing the r
 
 *A Jacksonville tile that was not in the training set. The building outlines come from the dataset's reference footprints; the heights are predicted by the model.*
 
-Height maps of cities usually come from stereo image pairs or LiDAR. I wanted to see how far a single image gets you. The project fine-tunes Depth Anything V2-Small to predict height above ground for every pixel, takes the median height inside each building footprint, and extrudes the footprints into simple block models (LoD1). A CesiumJS viewer shows them with a sun-position slider for shadows and a water-level slider.
+Height maps of cities usually come from stereo image pairs or LiDAR. I wanted to see how far a single image gets you. The project fine-tunes Depth Anything V2-Small [5] to predict height above ground for every pixel, takes the median height inside each building footprint, and extrudes the footprints into simple block models (LoD1). A CesiumJS viewer shows them with a sun-position slider for shadows and a water-level slider.
 
 **Status (6 Dec 2026).** Training and evaluation run on both datasets below, and the API and viewer work for benchmark tiles. Still to do: a study of how much DFC2019's split inflates scores, a Jacksonville → Omaha transfer test, resampling of uploaded images, an ONNX build and a hosted demo.
 
@@ -48,7 +48,7 @@ Split by tile, so all views of a test location are held out together.
 | U-Net, ResNet-34 | 3.52 | 8.03 | 1.89 |
 | **Depth Anything V2-S, config D** | **3.18** | **7.12** | **1.62** |
 
-For comparison, Depth2Elevation (2025) reports 2.60 m RMSE for a direct Depth Anything fine-tune and 2.45 m for their method, both with the larger ViT-B encoder. Their paper splits the 2,783 images 2,226 / 557 but doesn't say whether the split is by location. DFC2019 has around 24 images of each location, taken on different dates and from different angles. If the split is by image, the same places appear in both train and test, and the two sets of numbers can't be compared directly. I'm measuring that effect myself by training the same model on a tile split and on a split that deliberately shares locations (`configs/splits/dfc19_leak_*.json`).
+For comparison, Depth2Elevation [6] reports 2.60 m RMSE for a direct Depth Anything fine-tune and 2.45 m for their method, both with the larger ViT-B encoder. Their paper splits the 2,783 images 2,226 / 557 but doesn't say whether the split is by location. DFC2019 has around 24 images of each location, taken on different dates and from different angles. If the split is by image, the same places appear in both train and test, and the two sets of numbers can't be compared directly. I'm measuring that effect myself by training the same model on a tile split and on a split that deliberately shares locations (`configs/splits/dfc19_leak_*.json`).
 
 ## Where it fails
 
@@ -123,8 +123,23 @@ tests/          unit tests (metrics, splits, losses, API, LoD1, training utiliti
 docs/           DATA (datasets and licences), DECISIONS, LOG (lab notebook), RESEARCH (related work)
 ```
 
-## Data and acknowledgements
+## Data and licences
 
-- **DFC2019 / US3D** (IEEE DataPort, CC-BY). The authors would like to thank the Johns Hopkins University Applied Physics Laboratory and IARPA for providing the data used in this study, and the IEEE GRSS Image Analysis and Data Fusion Technical Committee for organizing the Data Fusion Contest. Le Saux et al., 2019.
-- **DFC2023 Track 2** (IEEE DataPort), used under the contest terms. I'm still checking whether redistribution is allowed, so no DFC2023 imagery, labels or trained weights are published here.
-- **Depth Anything V2-Small** (Apache-2.0).
+- **DFC2019 / US3D**, IEEE DataPort, CC-BY [1, 2]. The static demo in `web/demo/` uses three of its test tiles.
+- **DFC2023 Track 2**, IEEE DataPort, used under the contest terms and conditions [3, 4]. The terms don't state a licence for redistribution, so no DFC2023 imagery, labels or trained weights are included here.
+- **Depth Anything V2-Small**, Apache-2.0 [5].
+
+## Acknowledgements
+
+The authors would like to thank the Johns Hopkins University Applied Physics Laboratory and IARPA for providing the data used in this study, and the IEEE GRSS Image Analysis and Data Fusion Technical Committee for organizing the Data Fusion Contest.
+
+The authors would like to thank the IEEE GRSS Image Analysis and Data Fusion Technical Committee, Aerospace Information Research Institute, Chinese Academy of Sciences, Universität der Bundeswehr München, and GEOVIS Earth Technology Co., Ltd. for organizing the Data Fusion Contest.
+
+## References
+
+1. B. Le Saux, N. Yokoya, R. Hänsch and M. Brown, "2019 IEEE GRSS Data Fusion Contest: Large-Scale Semantic 3D Reconstruction," *IEEE Geoscience and Remote Sensing Magazine*, vol. 7, no. 4, pp. 33–36, 2019. doi:[10.1109/MGRS.2019.2949679](https://doi.org/10.1109/MGRS.2019.2949679)
+2. M. Bosch, K. Foster, G. Christie, S. Wang, G. D. Hager and M. Brown, "Semantic Stereo for Incidental Satellite Images," *IEEE Winter Conference on Applications of Computer Vision (WACV)*, pp. 1524–1532, 2019. doi:[10.1109/WACV.2019.00167](https://doi.org/10.1109/WACV.2019.00167)
+3. 2023 IEEE GRSS Data Fusion Contest. Online: [www.grss-ieee.org/technical-committees/image-analysis-and-data-fusion/](https://www.grss-ieee.org/technical-committees/image-analysis-and-data-fusion/). Dataset doi:[10.21227/mrnt-8w27](https://doi.org/10.21227/mrnt-8w27)
+4. X. Huang, L. Ren, C. Liu, Y. Wang, H. Yu, M. Schmitt, R. Hänsch, X. Sun, H. Huang and H. Mayer, "Urban Building Classification (UBC) – A Dataset for Individual Building Detection and Classification from Satellite Imagery," *IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW)*, pp. 1413–1421, 2022. doi:[10.1109/CVPRW56347.2022.00147](https://doi.org/10.1109/CVPRW56347.2022.00147)
+5. L. Yang, B. Kang, Z. Huang, Z. Zhao, X. Xu, J. Feng and H. Zhao, "Depth Anything V2," *Advances in Neural Information Processing Systems (NeurIPS)*, 2024. arXiv:[2406.09414](https://arxiv.org/abs/2406.09414)
+6. Z. Hong, T. Wu, Z. Xu and W. Zhao, "Depth2Elevation: Scale Modulation With Depth Anything Model for Single-View Remote Sensing Image Height Estimation," *IEEE Transactions on Geoscience and Remote Sensing*, vol. 63, 2025. doi:[10.1109/TGRS.2025.3564820](https://doi.org/10.1109/TGRS.2025.3564820)
