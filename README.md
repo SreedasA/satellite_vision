@@ -131,9 +131,7 @@ docs/           DATA (datasets and licences), DECISIONS, LOG (lab notebook), RES
 
 ## Acknowledgements
 
-The authors would like to thank the Johns Hopkins University Applied Physics Laboratory and IARPA for providing the data used in this study, and the IEEE GRSS Image Analysis and Data Fusion Technical Committee for organizing the Data Fusion Contest.
-
-The authors would like to thank the IEEE GRSS Image Analysis and Data Fusion Technical Committee, Aerospace Information Research Institute, Chinese Academy of Sciences, Universität der Bundeswehr München, and GEOVIS Earth Technology Co., Ltd. for organizing the Data Fusion Contest.
+Thanks to JHU/APL and IARPA for the DFC2019 / US3D data, to the Aerospace Information Research Institute (Chinese Academy of Sciences), Universität der Bundeswehr München and GEOVIS Earth Technology for the DFC2023 data, and to the IEEE GRSS Image Analysis and Data Fusion Technical Committee for organising both contests.
 
 ## References
 
