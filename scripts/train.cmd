@@ -1,5 +1,5 @@
 @echo off
-rem Run a training job on this PC: offline, independent of Claude, PC kept awake.
+rem Run a training job on this PC: offline, independent of any editor session, PC kept awake.
 rem Usage (from the project folder, in any Command Prompt / PowerShell / Windows Terminal):
 rem   scripts\train.cmd --config configs/train/p2/a_long.yaml --dataset dfc23 --split block --run-name p2a_dfc23_block
 rem If a run was interrupted (power cut, window closed), continue it from its last finished epoch:

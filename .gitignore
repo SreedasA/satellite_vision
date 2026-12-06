@@ -36,3 +36,8 @@ mlruns/
 outputs/
 *.egg-info/
 .pytest_cache/
+
+# Local planning notes, personal helpers and editor/assistant config (not part of the project)
+notes/
+.claude/
+save.ps1

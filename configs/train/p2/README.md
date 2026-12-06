@@ -1,6 +1,6 @@
 # Phase 2 experiment configs
 
-Each config changes **one thing** relative to the one before it (ROADMAP: one change at a time).
+Each config changes **one thing** relative to the one before it (one change at a time, so each gain can be attributed).
 All inherit from `../dav2s_base.yaml` via `base:`.
 
 | Config | Change vs previous | Question it answers |

@@ -6,7 +6,7 @@ Short records: date · decision · why · alternatives considered.
 **Why:** C: has 43 GB free, and OneDrive would sync gigabytes. S: is an internal SATA SSD with 271 GB free.
 **Alternative:** C:\sat2city-data (too little space).
 
-### D2 · 2026-11-17 · Stack v1 pinned (see ROADMAP §1; `requirements.txt`)
+### D2 · 2026-11-17 · Stack v1 pinned (`requirements.txt`, `requirements.lock`)
 **Choices:** PyTorch 2.14.1 with **cu126** wheels (portable to Kaggle/Colab drivers); CesiumJS 1.146.0.
 
 ### D3 · 2026-11-17 · Download order: PyTorch → DFC23 → DFC19
@@ -29,7 +29,7 @@ Short records: date · decision · why · alternatives considered.
 
 ### D8 · 2026-11-17 · Train DAv2-S locally; cloud only for Base/LoRA and sweeps
 **Evidence:** profiling at 518², batch 4, bf16, no gradient checkpointing: 2.05 GiB peak, ~12 img/s. Gradient checkpointing cuts memory to 1.1 GiB at ~10 img/s.
-**Consequence:** a 50-epoch DFC19 run is about 2.5 h on the laptop. ROADMAP P0.7 Plan C (Kaggle) isn't needed for DAv2-S.
+**Consequence:** a 50-epoch DFC19 run is about 2.5 h on the laptop. The Kaggle fallback isn't needed for DAv2-S.
 
 ### D9 · 2026-11-17 · DFC23 is a full second benchmark, and gives the Indian-city demo
 **Facts:** 1,773 georeferenced (UTM) 512² tiles at 0.5 m GSD from 11 cities, **including New Delhi (131 tiles)**; nDSM ground truth; 125k footprints (COCO polygons + 0.4% compressed RLE).

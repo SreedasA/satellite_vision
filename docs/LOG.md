@@ -1,5 +1,12 @@
 # Lab notebook
 
+Dated record of every run and analysis, including the wrong turns (they are marked, not deleted).
+Terms used below: **Phases 0–4** are the project stages (groundwork, end-to-end, core model, research + 3D, ship).
+**Gates G0–G3** are go/no-go checks at the end of each phase. **S1–S7** are the success criteria: S1 pixel accuracy on a
+leak-free split, S2 per-building / floor accuracy, S3 cross-city and cross-dataset drop, S4 split-leakage gap,
+S5 synthetic-data label efficiency, S6 ONNX deployment accuracy, S7 failure analysis. **D1, D2, …** refer to
+[DECISIONS.md](DECISIONS.md).
+
 ## 2026-11-17 · Phase 0 (Groundwork) → v0.1
 
 **Environment**
@@ -56,7 +63,7 @@
 **Observations**
 1. Zero-shot DAv2 is barely better than predicting the mean, even with oracle scaling → fine-tuning is essential (D11).
 2. DFC19 per-building metrics are dominated by many low houses (train-mean gets 1.97 m MAE) → **report per-building errors by height bin and building size**. Never quote a single per-building number for DFC19.
-3. DFC19 views are not georeferenced → globe placement uses DFC23 (UTM). DFC19 is shown in a local frame (ROADMAP P0.5 Plan B).
+3. DFC19 views are not georeferenced → globe placement uses DFC23 (UTM). DFC19 is shown in an approximate local frame.
 
 **Gate G0: PASS.** Data loaded and licences recorded; splits by tile/block are leak-free; evaluation tests pass; every quick test has a decided path.
 
@@ -92,7 +99,7 @@ Baselines for comparison: DFC19 train-mean RMSE 5.15 / B-RMSE 10.97; DFC23 train
 - Image layer clipped to the tile, and a 1-px transparent PNG border stops Cesium smearing edge texels across the globe.
 - The water surface now renders (extruded polygon with a CallbackProperty height).
 
-## 2026-11-18 · Phase 2 run A: `p2a_dfc23_block` (run by you, offline via `scripts\train.cmd`)
+## 2026-11-18 · Phase 2 run A: `p2a_dfc23_block` (offline run via `scripts\train.cmd`)
 
 Config `p2/a_long.yaml`: 30 epochs, cosine LR (1-epoch warm-up), tall-aware selection; otherwise identical to Phase 1. Took 53 min (~106 s/epoch). Best checkpoint at epoch 24 (select 8.73).
 
@@ -108,7 +115,7 @@ Config `p2/a_long.yaml`: 30 epochs, cosine LR (1-epoch warm-up), tall-aware sele
 3. Validation plateaus after ~epoch 20 (select score 8.7–9.0 while training loss keeps falling). More epochs at this recipe won't fix the remaining bias → run **B (height-weighted loss)** next, as planned.
 4. 2.79 m per-building MAE is below the ~3.2–3.3 m reported on *other* datasets (not directly comparable).
 
-## 2026-11-19 · Phase 2 run B: `p2b_dfc23_block` (run by you, offline)
+## 2026-11-19 · Phase 2 run B: `p2b_dfc23_block` (offline run)
 
 Config `p2/b_tall_weight.yaml` = A + height-weighted L1 (`w_tall: 1.0`, ref 10 m, cap 5). This is the **only** config difference from A. Took 54 min; best checkpoint at epoch 24.
 
@@ -125,7 +132,7 @@ Config `p2/b_tall_weight.yaml` = A + height-weighted L1 (`w_tall: 1.0`, ref 10 m
 
 **Decision:** B is the current best for the project goal (building heights / LoD1). C (higher LR) builds on B as planned.
 
-## 2026-11-19 · Phase 2 run C: `p2c_dfc23_block` (run by you, offline)
+## 2026-11-19 · Phase 2 run C: `p2c_dfc23_block` (offline run)
 
 Config `p2/c_higher_lr.yaml` = B + 2× learning rates (encoder 5e-6 → 1e-5, head 5e-5 → 1e-4). These are the **only** config differences from B. Took 54 min; best checkpoint at epoch 21.
 
@@ -145,7 +152,7 @@ Validation select score (lower = better): best A 8.73 / B 8.65 / **C 8.32**; mea
 
 **Decision:** C is the new best. Next: **D** (C + small MSE term) per plan. Then the **U-Net baseline** (gate G1) and a second seed of the winner.
 
-## 2026-11-19 · Phase 2 run D: `p2d_dfc23_block` (run by you, offline)
+## 2026-11-19 · Phase 2 run D: `p2d_dfc23_block` (offline run)
 
 Config `p2/d_mse.yaml` = C + small MSE term (`w_mse: 0.05`). This is the **only** config difference from C. Took 56 min (some epochs ~115 s, probably other load on the PC); best checkpoint at epoch 27.
 
@@ -178,7 +185,7 @@ Validation select score: best A 8.73 / B 8.65 / C 8.32 / **D 8.01**; last-5-epoc
 2. Second seed of D (confirm)
 3. D on DFC19 tile (comparison with published work) and DFC23 cross-city (New Delhi)
 
-## 2026-11-19 · Phase 2 U-Net baseline: `p2u_dfc23_block` (run by you, offline)
+## 2026-11-19 · Phase 2 U-Net baseline: `p2u_dfc23_block` (offline run)
 
 Config `p2/unet_baseline.yaml`: ResNet-34 U-Net with ImageNet init, on **A's recipe** (30 epochs, cosine, tall-aware selection, *no* height weighting or MSE). LRs are set for a CNN (encoder 1e-4, head 1e-3). Took 32 min (62 s/epoch, ~40% faster than DAv2-S); best checkpoint at epoch 28. **Model sizes are almost identical: U-Net 24.5 M vs DAv2-S 24.8 M parameters.**
 
@@ -199,7 +206,7 @@ Validation select score: U-Net best 10.53 vs DAv2-S A 8.73 vs D 8.01.
 
 **Gate G1 (DAv2 vs CNN): PASS on DFC23.** The other half of G1, checking the pipeline against the published DFC2019 U-Net (~2.98 m RMSE), still needs a U-Net run on the DFC2019 tile split.
 
-## 2026-11-19 · U-Net on DFC2019 tile split: `p2u_dfc19_tile` (run by you, offline): first diagnosis, SUPERSEDED
+## 2026-11-19 · U-Net on DFC2019 tile split: `p2u_dfc19_tile` (offline run): first diagnosis, SUPERSEDED
 
 > **Superseded by the next entry.** The instability was not caused by the learning rate: it was a U-Net padding bug at evaluation time (fixed). The lower-LR rerun proposed below is not needed.
 
@@ -226,7 +233,7 @@ Same config as the DFC2023 U-Net (`p2/unet_baseline.yaml`: A recipe, encoder LR 
 - DAv2 vs CNN: **pass on both datasets**.
 - Pipeline vs published numbers: **pending** (stable U-Net rerun).
 
-## 2026-11-19 · U-Net on DFC2019: `p2u_dfc19_tile` (run by you) + U-Net padding bug
+## 2026-11-19 · U-Net on DFC2019: `p2u_dfc19_tile` + U-Net padding bug
 
 Config `p2/unet_baseline.yaml` on the DFC2019 tile split (30 epochs, 112 s/epoch, 58 min).
 
@@ -253,7 +260,7 @@ Config `p2/unet_baseline.yaml` on the DFC2019 tile split (30 epochs, 112 s/epoch
 
 **Gate G1: PASS** (DAv2 beats the CNN on both datasets; pipeline matches the published range). Remaining before closing Phase 2: config D second seed, D with New Delhi held out, D on DFC2019 tile.
 
-## 2026-11-20 · Config D, second seed: `p2d_dfc23_block_s1` (run by you, offline)
+## 2026-11-20 · Config D, second seed: `p2d_dfc23_block_s1` (offline run)
 
 Same config as `p2d_dfc23_block` with `--seed 1` (training seed only; validation and test samples are fixed). 30 epochs, ~106 s/epoch, 54 min.
 
@@ -275,7 +282,7 @@ Same config as `p2d_dfc23_block` with `--seed 1` (training seed only; validation
 4. Both seeds plateau from epoch ~21 and select epoch 27: 30 epochs is enough.
 5. Report D on DFC23 block as **per-building MAE 2.50 ± 0.02 m, building RMSE 6.72 m, floor ±1 86.5%** (mean of 2 seeds).
 
-## 2026-11-20 · Config D on New Delhi held out and on DFC2019: `p2d_dfc23_cross_city`, `p2d_dfc19_tile` (run by you, offline)
+## 2026-11-20 · Config D on New Delhi held out and on DFC2019: `p2d_dfc23_cross_city`, `p2d_dfc19_tile` (offline run)
 
 Both seed 0, 30 epochs, code at 62d1d02. Cross-city: ~120 s/epoch, 61 min; validation comes from the training cities. DFC19 tile: ~190 s/epoch, 95 min.
 
@@ -375,14 +382,14 @@ Config D best checkpoints, each run's own test sample. Pictures (RGB | reference
 
 Tests: 47 pass (new: tile picker, per-dataset checkpoint).
 
-**Remaining in Phase 3:** your two runs (leakage model B, Jacksonville → Omaha), then gate G2.
+**Remaining in Phase 3:** two training runs (leakage model B, Jacksonville → Omaha), then gate G2.
 
 ## 2026-11-20 · Project audit before the Phase 3 runs
 
 Full review of code, data assumptions and decisions. Checks were run on data, not assumed.
 
 **Errors found and fixed**
-1. **DFC2019 pixel size was wrong: ~0.3 m, not 1.3 m.** The files carry no pixel size; measured on the imagery (cars ~15 px long, parking bays ~8 px wide). 1.3 m is the WorldView-3 MSI band resolution, mixed up in the Phase 0 research note. **Heights and all accuracy metrics are unaffected** (per-pixel, vertical). Affected: 3D placement of DFC19 tiles (buildings drawn ~4.3x too wide for their height), `area_m2` (~19x too large), the failure gallery's DFC19 size table and the shift check's metres. Fixed in one constant (`sat2city.data.dfc19.GSD = 0.3`) used by the API, `infer.py`, `export_demo.py`, `shift_check.py` and `failure_gallery.py`; demo re-exported; DATA/RESEARCH/ROADMAP corrected.
+1. **DFC2019 pixel size was wrong: ~0.3 m, not 1.3 m.** The files carry no pixel size; measured on the imagery (cars ~15 px long, parking bays ~8 px wide). 1.3 m is the WorldView-3 MSI band resolution, mixed up in the Phase 0 research note. **Heights and all accuracy metrics are unaffected** (per-pixel, vertical). Affected: 3D placement of DFC19 tiles (buildings drawn ~4.3x too wide for their height), `area_m2` (~19x too large), the failure gallery's DFC19 size table and the shift check's metres. Fixed in one constant (`sat2city.data.dfc19.GSD = 0.3`) used by the API, `infer.py`, `export_demo.py`, `shift_check.py` and `failure_gallery.py`; demo re-exported; DATA and RESEARCH notes corrected.
 2. **The DFC2023 block split has spatial overlap between train and test.** Tiles are 256 m wide but their centres are ~120 m apart, and blocks were assigned by tile centre. 112 of 282 test tiles (40%) and 111 of 277 val tiles overlap a training tile (93 test tiles by > 25%; mean 15% of test pixels). The cross-city (New Delhi) test has **zero** overlap. **Effect measured:** overlapping tiles are *not* easier (per-building MAE 2.58 vs 2.42 m on clean tiles), and re-scoring on the 170 clean test tiles (`dfc23_block_clean`) leaves every conclusion unchanged:
 
 | Run | per-building MAE (original 150 / clean 170 tiles) | building RMSE (clean) | floor ±1 (clean) |

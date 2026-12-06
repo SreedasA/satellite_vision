@@ -1,4 +1,4 @@
-# Phase 1 starting recipe for DAv2-Small (see docs/PLAN.md §5 and docs/RESEARCH.md).
+# Phase 1 starting recipe for DAv2-Small (see docs/RESEARCH.md).
 dataset: dfc19          # dfc19 | dfc23
 split: tile             # dfc19: random_image | tile | cross_city_jax2oma ; dfc23: random_tile | block | cross_city
 model: depth-anything/Depth-Anything-V2-Small-hf

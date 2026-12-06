@@ -1,4 +1,4 @@
-"""U-Net height regressor with a timm encoder: the CNN baseline for ROADMAP P2.2.
+"""U-Net height regressor with a timm encoder: the CNN baseline for Phase 2.
 
 Inputs are padded to a multiple of 32 internally (encoder stride) and the output is cropped
 back, so it accepts the same multiple-of-14 sizes as DAv2. Output: (B, H, W) heights >= 0.

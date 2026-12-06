@@ -1,4 +1,4 @@
-# Stack v1 (pinned 16 Nov 2026, see docs/ROADMAP.md §1). No upgrades until v1.0 ships.
+# Stack v1 (pinned 16 Nov 2026). No upgrades until v1.0 ships.
 # PyTorch comes from the CUDA 12.6 index:
 #   pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu126
 # Exact transitive versions are frozen in requirements.lock.
