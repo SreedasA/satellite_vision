@@ -111,10 +111,11 @@ def main():
     ap.add_argument("--origin", default="-81.6581,30.3270", help="lon,lat for non-georeferenced images")
     ap.add_argument("--gsd", type=float, default=0.3, help="m/pixel for local placement (DFC19 0.3)")
     ap.add_argument("--out", required=True, help="output GeoJSON (height GeoTIFFs go next to it)")
+    ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = ap.parse_args()
 
     paths = load_paths()
-    model = load_model(args.checkpoint)
+    model = load_model(args.checkpoint, args.device)
     origin = tuple(float(v) for v in args.origin.split(","))
     out = Path(args.out)
     feats, stats = [], []
@@ -133,7 +134,7 @@ def main():
             rgb, _, _, ref_labels = bench.load(name)
         else:
             rgb, ref_labels = read_rgb(rgb_path), None
-        height = predict_large(model, rgb)
+        height = predict_large(model, rgb, args.device)
         t1 = time.perf_counter()
         if args.footprints == "reference" and ref_labels is not None:
             labels = ref_labels

@@ -1,5 +1,7 @@
 # Sat2City3D
 
+[![tests](https://github.com/SreedasA/satellite_vision/actions/workflows/tests.yml/badge.svg)](https://github.com/SreedasA/satellite_vision/actions/workflows/tests.yml)
+
 Predicting building heights from a single RGB satellite image, and showing the result as a 3D city in the browser.
 
 ![Jacksonville test tile: predicted heights extruded over the satellite image](docs/media/demo_jacksonville.jpg)
@@ -10,9 +12,31 @@ Height maps of cities usually come from stereo image pairs or LiDAR. I wanted to
 
 **Status (6 Dec 2026).** Training and evaluation run on both datasets below, and the API and viewer work for benchmark tiles. Still to do: a study of how much DFC2019's split inflates scores, a Jacksonville → Omaha transfer test, resampling of uploaded images, an ONNX build and a hosted demo.
 
+## What it can tell you
+
+For a benchmark tile (uploaded imagery comes with caveats, see [Limitations](#limitations)):
+
+- **How tall is each building, and how many floors?** One height per footprint, with floors counted at 3 m each. In cities like the training data a typical building is off by about 2.5 m, and 86% are within one floor of the reference. Buildings over 30 m are harder: 76% within one floor, and they come out too short on average.
+- **Where do shadows fall?** The viewer's sun slider casts shadows from the predicted blocks for any time of day.
+- **Which buildings are below a given water level?** The water slider colours buildings fully under water and those with only their lower floors wet. It compares heights only; there is no terrain or water flow.
+- **How fast is it?** About 0.13 s for a 1024 × 1024 px DFC2019 tile (about 300 m across) on a laptop RTX 3050, or about 2.5 s on a CPU. Training config D takes about an hour on the same GPU.
+
 ## Results
 
-Every test set is spatially separate from training. "Per-building MAE" compares each building's median predicted height with its median reference height.
+Every test set is spatially separate from training.
+
+<details>
+<summary>Terms used in the tables</summary>
+
+- **Height above ground (nDSM):** surface height minus terrain height, so a building's value is its own height, not its elevation above sea level.
+- **Pixel size (GSD):** the ground distance one image pixel covers. 0.3 m for DFC2019, 0.5 m for DFC2023.
+- **Per-building MAE:** for each building, the median predicted height inside its footprint is compared with the median reference height; the absolute differences are averaged. Footprints whose reference height is under 2 m are skipped.
+- **Building-pixel RMSE:** root-mean-square error over every pixel inside a building. Large misses count more, so it is dominated by tall buildings.
+- **Floors within ±1:** share of buildings whose floor count (height ÷ 3 m, rounded) is within one of the reference count.
+- **Tile / block / city split:** how test data is kept away from training data: separate tile locations, separate spatial blocks within each city, or a whole city held out.
+- **LoD1:** the simplest 3D city model. Each footprint is raised to one flat-roof height.
+
+</details>
 
 ### DFC2023 Track 2 (11 cities, 0.5 m pixels)
 
@@ -76,7 +100,7 @@ Each is written up with the numbers in [docs/LOG.md](docs/LOG.md).
 
 ## Run it
 
-Python 3.11. Data lives outside the repo (set `SAT2CITY_DATA`); paths are in `configs/paths.yaml`.
+Python 3.11 and an NVIDIA GPU for training (inference also runs on CPU). Data lives outside the repo: set `SAT2CITY_DATA` to a folder of your choice (default in `configs/paths.yaml`).
 
 ```bash
 python -m venv venv
@@ -85,10 +109,31 @@ venv/Scripts/python -m pip install -r requirements.txt -e .
 venv/Scripts/python -m pytest -q
 ```
 
+The tests need no data or GPU.
+
+**Get the data.** Both datasets are on IEEE DataPort and need a free IEEE account; DFC2023 also needs access to the archived contest.
+
+- DFC2019 Track 1 ([doi:10.21227/c6tm-vw12](https://doi.org/10.21227/c6tm-vw12)): extract `Train-Track1-RGB.zip` and `Train-Track1-Truth.zip` so that all `*_RGB.tif`, `*_AGL.tif` and `*_CLS.tif` files sit in `$SAT2CITY_DATA/processed/dfc19/`.
+- DFC2023 Track 2 ([doi:10.21227/mrnt-8w27](https://doi.org/10.21227/mrnt-8w27)): extract `track2.zip` to `$SAT2CITY_DATA/processed/dfc23/track2/` (folders `rgb/` and `dsm/` plus `buildings_only_train.json`).
+
+The train/test splits are already in `configs/splits/`.
+
 Train:
 
 ```bash
 python -m sat2city.train --config configs/train/p2/d_mse.yaml --dataset dfc23 --split block --run-name my_run
+```
+
+The run goes to `$SAT2CITY_DATA/runs/my_run/`, and test metrics are written there at the end.
+
+**Reproduce the DFC2023 table** (score the run on the 170 clean test tiles):
+```bash
+python scripts/evaluate_run.py my_run --split block_clean --n-test 170
+```
+
+**Predict on your own image** (RGB GeoTIFF at roughly 0.5 m per pixel; footprints come from thresholding the height map):
+```bash
+python -m sat2city.infer --checkpoint $SAT2CITY_DATA/runs/my_run/best.pt --image my_image.tif --footprints height --out out/buildings.geojson
 ```
 
 Serve and view:
